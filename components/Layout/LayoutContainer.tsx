@@ -118,8 +118,8 @@ export default function LayoutContainer() {
           .filter((week) => week.number === firstWeek)[0]
           .days.map((day) => dayjs(day.date)),
       )
-      setMinDate(firstDay)
-      setMaxDate(lastDay)
+      if (firstDay) setMinDate(firstDay)
+      if (lastDay) setMaxDate(lastDay)
     } else {
       setMealsShown([])
       setInitialMeals([])
