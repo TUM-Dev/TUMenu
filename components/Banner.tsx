@@ -19,7 +19,7 @@ export default function Banner() {
       sx={{
         position: 'relative' as const,
         width: '100%',
-        height: theme.spacing(44),
+        height: { xs: theme.spacing(22), sm: theme.spacing(18) },
         zIndex: theme.zIndex.drawer + 1,
       }}>
       <Image
@@ -33,18 +33,22 @@ export default function Banner() {
       <Box
         sx={{
           position: 'absolute' as const,
-          left: { sm: theme.spacing(7), xs: '50%' },
-          top: { sm: theme.spacing(7), xs: '50%' },
+          left: { sm: theme.spacing(5), xs: '50%' },
+          top: { sm: '50%', xs: '56%' },
           color: theme.palette.primary.main,
-          maxWidth: theme.spacing(80),
+          maxWidth: { xs: '90%', sm: 'calc(100% - 18rem)' },
           width: { xs: '90%', sm: 'unset' },
           textAlign: { sm: 'left', xs: 'center' },
-          transform: { xs: 'translate(-50%,-50%)', sm: 'unset' },
+          transform: { xs: 'translate(-50%, -50%)', sm: 'translateY(-50%)' },
         }}>
-        <Typography variant="h2" sx={{ color: theme.palette.primary.light, fontWeight: 600 }}>
+        <Typography
+          variant="h3"
+          sx={{ color: theme.palette.primary.light, fontWeight: 600, lineHeight: 1.15 }}>
           TUM<span style={{ color: theme.palette.primary.main }}>enu</span>
         </Typography>
-        <Typography variant="h5" sx={{ paddingLeft: theme.spacing(1) }}>
+        <Typography
+          variant="subtitle1"
+          sx={{ paddingLeft: { sm: theme.spacing(0.5), xs: 0 }, mt: theme.spacing(0.5) }}>
           {t('subtitleBanner')}
         </Typography>
       </Box>
