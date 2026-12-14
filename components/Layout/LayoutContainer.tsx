@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useContext } from 'react'
+import React, { useEffect, useState, useRef, useContext, useMemo } from 'react'
 import { useTranslation } from 'next-i18next/pages'
 import { Box, Typography, useTheme, Button, Tabs, Tab, useMediaQuery } from '@mui/material'
 import FilterAltIcon from '@mui/icons-material/FilterAlt'
@@ -6,10 +6,11 @@ import dayjs from 'dayjs'
 import weekOfYear from 'dayjs/plugin/weekOfYear'
 import minMax from 'dayjs/plugin/minMax'
 import { Dishes } from '../../types/FoodPlaceMenu'
+import { Menu } from '../../types/Menu'
 import LayoutContainerHeader from './LayoutContainerHeader'
 import CardGrid from './CardGrid'
 import NotFound from '../NotFound'
-import GeneratedMenu from './GeneratedMenu'
+import GeneratedMenu, { createRandomMenu } from './GeneratedMenu'
 import FilterDropdown from './FilterDropdown'
 import CanteenContext from '../CanteenContext'
 
@@ -22,31 +23,92 @@ export default function LayoutContainer() {
   const { foodPlaceMenu, labels } = useContext(CanteenContext)
 
   const [value, setValue] = useState<dayjs.Dayjs | null>(dayjs())
-  const [maxDate, setMaxDate] = useState<dayjs.Dayjs>(dayjs())
-  const [minDate, setMinDate] = useState<dayjs.Dayjs>(dayjs())
-
-  const [mealsShown, setMealsShown] = useState<Dishes[]>([])
-  const [initialMeals, setInitialMeals] = useState<Dishes[]>([])
-  const [filteredMeals, setFilteredMeals] = useState<Dishes[]>([])
   const [selectedLabels, setSelectedLabels] = useState<string[]>([])
   const [filteredValue, setFilteredValue] = useState<string>('All')
-
   const [showMenu, setShowMenu] = useState<boolean>(false)
-  // to initate the rerender of the GenerateMenu component
-  const [rerender, setRerender] = useState<number>(Math.random())
-  const [firstMount, setFirstMount] = useState<boolean>(true)
+  const [generatedMenu, setGeneratedMenu] = useState<Menu | null>(null)
   const [open, setOpen] = useState(false)
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
 
-  const anchorRef = useRef<HTMLButtonElement>(null)
+  const [prevFoodPlaceMenu, setPrevFoodPlaceMenu] = useState(foodPlaceMenu)
+  if (foodPlaceMenu !== prevFoodPlaceMenu) {
+    setPrevFoodPlaceMenu(foodPlaceMenu)
+    setFilteredValue('All')
+    setShowMenu(false)
+    setGeneratedMenu(null)
+  }
+
+  const initialMeals = useMemo<Dishes[]>(() => {
+    if (foodPlaceMenu.weeks.length === 0) return []
+    return foodPlaceMenu.weeks
+      .filter((week) => week.year === value?.year() && week.number === value.week())
+      .flatMap((week) => week.days.filter((day) => dayjs(day.date).isSame(value, 'day')))
+      .flatMap((dailyMenu) => dailyMenu.dishes)
+  }, [foodPlaceMenu, value])
+
+  const { minDate, maxDate } = useMemo(() => {
+    if (foodPlaceMenu.weeks.length === 0) {
+      const today = dayjs()
+      return { minDate: today, maxDate: today }
+    }
+    const latestWeek = Math.max(...foodPlaceMenu.weeks.map((week) => week.number))
+    const firstWeek = Math.min(...foodPlaceMenu.weeks.map((week) => week.number))
+    const lastDay = dayjs.max(
+      foodPlaceMenu.weeks
+        .filter((week) => week.number === latestWeek)[0]
+        .days.map((day) => dayjs(day.date)),
+    )
+    const firstDay = dayjs.min(
+      foodPlaceMenu.weeks
+        .filter((week) => week.number === firstWeek)[0]
+        .days.map((day) => dayjs(day.date)),
+    )
+    return {
+      minDate: firstDay ?? dayjs(),
+      maxDate: lastDay ?? dayjs(),
+    }
+  }, [foodPlaceMenu])
+
+  const filteredMeals = useMemo<Dishes[]>(() => {
+    if (selectedLabels.length === 0) return initialMeals
+    return initialMeals.filter((meal) =>
+      meal.labels.every((label) => !selectedLabels.includes(label)),
+    )
+  }, [initialMeals, selectedLabels])
+
+  const mealsShown = useMemo<Dishes[]>(() => {
+    if (filteredValue !== 'All' && filteredValue !== 'Disable') {
+      return filteredMeals.filter((meal) => meal.dish_type === filteredValue)
+    }
+    return filteredMeals
+  }, [filteredMeals, filteredValue])
+
   const disableButtons = initialMeals.length === 0
   const matches = useMediaQuery('(min-width:28.125em)')
 
-  const handleCheck = (name: string) => {
-    if (selectedLabels.includes(name)) {
-      setSelectedLabels(selectedLabels.filter((item) => item !== name))
-    } else {
-      setSelectedLabels([...selectedLabels, name])
+  const updateSelectedLabels = (nextLabels: string[]) => {
+    setSelectedLabels(nextLabels)
+    if (showMenu) {
+      const nextFilteredMeals =
+        nextLabels.length === 0
+          ? initialMeals
+          : initialMeals.filter((meal) => meal.labels.every((label) => !nextLabels.includes(label)))
+      setGeneratedMenu(createRandomMenu(nextFilteredMeals))
     }
+  }
+
+  const handleCheck = (name: string) => {
+    const nextLabels = selectedLabels.includes(name)
+      ? selectedLabels.filter((item) => item !== name)
+      : [...selectedLabels, name]
+    updateSelectedLabels(nextLabels)
+  }
+
+  const handleDateChange = (newValue: dayjs.Dayjs | null) => {
+    setValue(newValue)
+    setFilteredValue('All')
+    setShowMenu(false)
+    setGeneratedMenu(null)
   }
 
   const handleToggle = () => {
@@ -54,7 +116,7 @@ export default function LayoutContainer() {
   }
 
   const handleClose = (event: Event | React.SyntheticEvent) => {
-    if (anchorRef.current && anchorRef.current.contains(event.target as HTMLElement)) {
+    if (anchorEl && anchorEl.contains(event.target as HTMLElement)) {
       return
     }
     setOpen(false)
@@ -64,86 +126,23 @@ export default function LayoutContainer() {
   const prevOpen = useRef(open)
   useEffect(() => {
     if (prevOpen.current === true && open === false) {
-      anchorRef.current!.focus()
+      anchorEl?.focus()
     }
     prevOpen.current = open
-  }, [open])
+  }, [open, anchorEl])
 
-  const handleChange = (event: React.SyntheticEvent, newValue: string) => {
-    if (newValue !== 'All' && newValue !== 'Disable') {
-      const filteredMealsByCategory = filteredMeals.filter((meal) => meal.dish_type === newValue)
-      setMealsShown(filteredMealsByCategory)
-      setShowMenu(false)
-    } else if (!showMenu || newValue === 'All') {
-      setMealsShown(filteredMeals)
-      setShowMenu(false)
-    } else {
-      setRerender(Math.random())
-    }
+  const handleChange = (_event: React.SyntheticEvent, newValue: string) => {
     setFilteredValue(newValue)
+    if (newValue !== 'Disable') {
+      setShowMenu(false)
+    }
   }
 
   const handleGenerateMenu = () => {
+    setFilteredValue('Disable')
     setShowMenu(true)
-    setRerender(Math.random())
+    setGeneratedMenu(createRandomMenu(filteredMeals))
   }
-
-  useEffect(() => {
-    if (foodPlaceMenu.weeks.length !== 0) {
-      let dailyMeals = foodPlaceMenu.weeks
-        .filter((week) => week.year === value?.year() && week.number === value.week())
-        .map((week) => week.days.filter((day) => dayjs(day.date).isSame(value, 'day')))
-        .flat(1)
-        .map((dailyMenu) => dailyMenu.dishes.map((dish) => dish))
-        .flat(1)
-
-      setInitialMeals(dailyMeals)
-      if (selectedLabels.length !== 0) {
-        dailyMeals = dailyMeals.filter((meal) =>
-          meal.labels.every((label) => !selectedLabels.includes(label)),
-        )
-      }
-      setFilteredMeals(dailyMeals)
-      setMealsShown(dailyMeals)
-
-      const latestWeek = Math.max(...foodPlaceMenu.weeks.map((week) => week.number))
-      const firstWeek = Math.min(...foodPlaceMenu.weeks.map((week) => week.number))
-      const lastDay = dayjs.max(
-        foodPlaceMenu.weeks
-          .filter((week) => week.number === latestWeek)[0]
-          .days.map((day) => dayjs(day.date)),
-      )
-      const firstDay = dayjs.min(
-        foodPlaceMenu.weeks
-          .filter((week) => week.number === firstWeek)[0]
-          .days.map((day) => dayjs(day.date)),
-      )
-      if (firstDay) setMinDate(firstDay)
-      if (lastDay) setMaxDate(lastDay)
-    } else {
-      setMealsShown([])
-      setInitialMeals([])
-    }
-    setFilteredValue('All')
-    setShowMenu(false)
-  }, [value, foodPlaceMenu])
-
-  useEffect(() => {
-    if (!firstMount) {
-      const filteredMealsByLabel = initialMeals.filter((meal) =>
-        meal.labels.every((label) => !selectedLabels.includes(label)),
-      )
-      setFilteredMeals(filteredMealsByLabel)
-    }
-  }, [selectedLabels])
-
-  useEffect(() => {
-    handleChange({} as React.SyntheticEvent, filteredValue)
-  }, [filteredMeals])
-
-  useEffect(() => {
-    setFirstMount(false)
-  }, [])
 
   return (
     <Box
@@ -156,7 +155,7 @@ export default function LayoutContainer() {
       }}>
       <LayoutContainerHeader
         datePickerValue={value}
-        datePickerSetValue={setValue}
+        datePickerSetValue={handleDateChange}
         minDate={minDate}
         maxDate={maxDate}
       />
@@ -217,7 +216,7 @@ export default function LayoutContainer() {
             variant="contained"
             size={matches ? 'medium' : 'small'}
             disabled={disableButtons}
-            ref={anchorRef}
+            ref={setAnchorEl}
             aria-controls={open ? 'composition-menu' : undefined}
             aria-expanded={open ? 'true' : undefined}
             aria-haspopup="true"
@@ -235,22 +234,15 @@ export default function LayoutContainer() {
       ) : (
         <>{!showMenu && <NotFound translationString="notFound" imageSource="/not_found.svg" />}</>
       )}
-      {showMenu && (
-        <GeneratedMenu
-          setFilteredValue={setFilteredValue}
-          setShowMenu={setShowMenu}
-          meals={filteredMeals}
-          rerender={rerender}
-        />
-      )}
+      {showMenu && <GeneratedMenu menu={generatedMenu} />}
       {open && (
         <FilterDropdown
           open={open}
-          anchorRef={anchorRef}
+          anchorEl={anchorEl}
           handleClose={handleClose}
           handleCheck={handleCheck}
           selectedLabels={selectedLabels}
-          setSelectedLabels={setSelectedLabels}
+          setSelectedLabels={updateSelectedLabels}
         />
       )}
     </Box>

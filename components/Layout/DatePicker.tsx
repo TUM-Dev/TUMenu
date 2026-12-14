@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useSyncExternalStore } from 'react'
 import dayjs, { Dayjs } from 'dayjs'
 import 'dayjs/locale/de'
 import 'dayjs/locale/en'
@@ -9,13 +9,41 @@ import { useTheme } from '@mui/material'
 
 interface HeaderDatePickerProps {
   datePickerValue: dayjs.Dayjs | null
-  datePickerSetValue: React.Dispatch<React.SetStateAction<dayjs.Dayjs | null>>
+  datePickerSetValue: (value: dayjs.Dayjs | null) => void
   minDate: dayjs.Dayjs
   maxDate: dayjs.Dayjs
 }
 
 function disableWeekends(date: Dayjs) {
   return date.get('day') === 0 || date.get('day') === 6
+}
+
+let currentLocale: string | null = null
+
+function subscribeToLocale(callback: () => void) {
+  const handleLanguageChange = (event: Event) => {
+    const customEvent = event as CustomEvent<{ locale?: string }>
+    if (customEvent.detail?.locale) {
+      currentLocale = customEvent.detail.locale
+      callback()
+    }
+  }
+
+  window.addEventListener('languageChange', handleLanguageChange)
+  return () => {
+    window.removeEventListener('languageChange', handleLanguageChange)
+  }
+}
+
+function getLocaleSnapshot(): string {
+  if (currentLocale !== null) {
+    return currentLocale
+  }
+  return localStorage.getItem('i18nextLng') || 'en'
+}
+
+function getServerLocaleSnapshot(): string {
+  return 'en'
 }
 
 export default function HeaderDatePicker({
@@ -25,26 +53,11 @@ export default function HeaderDatePicker({
   maxDate,
 }: HeaderDatePickerProps) {
   const theme = useTheme()
-  const [locale, setLocale] = useState('en') // default to English
+  const locale = useSyncExternalStore(subscribeToLocale, getLocaleSnapshot, getServerLocaleSnapshot)
 
   useEffect(() => {
-    const handleLanguageChange = (event: CustomEvent) => {
-      const newLocale = event.detail.locale
-      setLocale(newLocale)
-      dayjs.locale(newLocale)
-    }
-
-    window.addEventListener('languageChange', handleLanguageChange as EventListener)
-
-    // Initial locale setup
-    const currentLocale = localStorage.getItem('i18nextLng') || 'en'
-    setLocale(currentLocale)
-    dayjs.locale(currentLocale)
-
-    return () => {
-      window.removeEventListener('languageChange', handleLanguageChange as EventListener)
-    }
-  }, [])
+    dayjs.locale(locale)
+  }, [locale])
 
   const getDateFormat = () => {
     switch (locale) {
