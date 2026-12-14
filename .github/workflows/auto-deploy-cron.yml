@@ -15,14 +15,14 @@ jobs:
 
     steps:
       # https://github.com/actions/checkout
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # https://github.com/pnpm/action-setup
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
       # a standard step for GitHub actions on Node
       # https://github.com/actions/setup-node
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # update the Node version to meet your needs
           node-version: 22
