@@ -26,18 +26,6 @@ importers:
       '@mui/x-date-pickers':
         specifier: ^9.19.0
         version: 9.19.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@mui/material@9.6.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mui/system@9.6.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(dayjs@1.11.23)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/leaflet':
-        specifier: ^1.9.23
-        version: 1.9.23
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      '@types/react':
-        specifier: ^19.3.4
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.4)
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -68,10 +56,19 @@ importers:
       react-leaflet:
         specifier: ^5.0.0
         version: 5.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
     devDependencies:
+      '@types/leaflet':
+        specifier: ^1.9.23
+        version: 1.9.23
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
       eslint:
         specifier: ^10.17.0
         version: 10.17.0
@@ -93,6 +90,9 @@ importers:
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
       typescript-eslint:
         specifier: ^8.76.0
         version: 8.76.0(eslint@10.17.0)(typescript@6.0.3)
