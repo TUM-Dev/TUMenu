@@ -9,6 +9,13 @@ on:
     - cron: '30 14 * * MON-FRI'
     - cron: '0 12 * * SUN'
 
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-gh-pages
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
