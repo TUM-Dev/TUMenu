@@ -1,4 +1,4 @@
-import React, { RefObject, useMemo, useContext } from 'react'
+import React, { useMemo, useContext } from 'react'
 import { useTranslation } from 'next-i18next/pages'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import {
@@ -16,16 +16,16 @@ import CanteenContext from '../CanteenContext'
 
 interface FilterDropdownProps {
   open: boolean
-  anchorRef: RefObject<HTMLButtonElement | null>
+  anchorEl: HTMLButtonElement | null
   handleClose: (event: Event | React.SyntheticEvent) => void
   selectedLabels: string[]
-  setSelectedLabels: React.Dispatch<React.SetStateAction<string[]>>
+  setSelectedLabels: (labels: string[]) => void
   handleCheck: (name: string) => void
 }
 
 export default function FilterDropdown({
   open,
-  anchorRef,
+  anchorEl,
   handleClose,
   selectedLabels,
   setSelectedLabels,
@@ -59,7 +59,7 @@ export default function FilterDropdown({
         overflowY: 'scroll',
       }}
       open={open}
-      anchorEl={anchorRef.current}
+      anchorEl={anchorEl}
       role={undefined}
       placement="bottom-end"
       transition

@@ -8,7 +8,7 @@ import FoodPlaceTitleContainer from './FoodPlaceTitleContainer'
 
 export interface LayoutHeaderProps {
   datePickerValue: dayjs.Dayjs | null
-  datePickerSetValue: React.Dispatch<React.SetStateAction<dayjs.Dayjs | null>>
+  datePickerSetValue: (value: dayjs.Dayjs | null) => void
   minDate: dayjs.Dayjs
   maxDate: dayjs.Dayjs
 }

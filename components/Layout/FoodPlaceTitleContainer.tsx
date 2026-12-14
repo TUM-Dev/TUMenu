@@ -14,6 +14,16 @@ const DynamicMap = dynamic(() => import('./Map'), {
   ssr: false,
 })
 
+const BorderLinearProgress = styled(LinearProgress)(({ theme }) => ({
+  [`&.${linearProgressClasses.colorPrimary}`]: {
+    backgroundColor: theme.palette.secondary.main,
+  },
+  [`& .${linearProgressClasses.bar}`]: {
+    borderRadius: 5,
+    backgroundColor: theme.palette.mode === 'light' ? '#1a90ff' : '#308fe8',
+  },
+}))
+
 export interface FoodPlaceTitleContainerProps {
   datePickerValue: dayjs.Dayjs | null
 }
@@ -25,16 +35,6 @@ export default function FoodPlaceTitleContainer({ datePickerValue }: FoodPlaceTi
   const theme = useTheme()
   const { t } = useTranslation('common')
   const weekend = datePickerValue?.get('day') === 6 || datePickerValue?.get('day') === 0
-
-  const BorderLinearProgress = styled(LinearProgress)(() => ({
-    [`&.${linearProgressClasses.colorPrimary}`]: {
-      backgroundColor: theme.palette.secondary.main,
-    },
-    [`& .${linearProgressClasses.bar}`]: {
-      borderRadius: 5,
-      backgroundColor: theme.palette.mode === 'light' ? '#1a90ff' : '#308fe8',
-    },
-  }))
 
   return (
     <>

@@ -1,6 +1,6 @@
 import { Box, styled, Typography, useTheme } from '@mui/material'
 import { useTranslation } from 'next-i18next/pages'
-import { useEffect, useState, useContext } from 'react'
+import { useContext } from 'react'
 import { Dishes } from '../../types/FoodPlaceMenu'
 import { Menu } from '../../types/Menu'
 import CanteenContext from '../CanteenContext'
@@ -8,10 +8,35 @@ import NotFound from '../NotFound'
 import DishCard from './DishCard'
 
 interface GeneratedMenuProps {
-  setFilteredValue: React.Dispatch<React.SetStateAction<string>>
-  setShowMenu: React.Dispatch<React.SetStateAction<boolean>>
-  meals: Dishes[]
-  rerender: number
+  menu: Menu | null
+}
+
+const getRandomDish = (dishes: Dishes[]): Dishes | null => {
+  if (dishes.length === 0) return null
+  const randomIndex = Math.floor(Math.random() * dishes.length)
+  return dishes[randomIndex]
+}
+
+export const createRandomMenu = (meals: Dishes[]): Menu => {
+  const getDishSuggestions = (dishTypes: string[]): Dishes[] =>
+    meals.filter((meal) => dishTypes.includes(meal.dish_type))
+
+  const firstDishSuggestions = getDishSuggestions(['Studitopf', 'Beilagen'])
+  const secondDishSuggestions = getDishSuggestions([
+    'Grill',
+    'Vegetarisch',
+    'Fleisch',
+    'Wok',
+    'Pasta',
+    'Pizza',
+  ])
+  const thirdDishSuggestions = getDishSuggestions(['Süßspeise'])
+
+  return {
+    firstDish: getRandomDish(firstDishSuggestions),
+    secondDish: getRandomDish(secondDishSuggestions),
+    thirdDish: getRandomDish(thirdDishSuggestions),
+  }
 }
 
 const Circle = styled('div')(({ theme }) => ({
@@ -34,52 +59,10 @@ const CircleTitleContainer = styled('div')(({ theme }) => ({
   width: 'fit-content',
 }))
 
-export default function GeneratedMenu({
-  setFilteredValue,
-  setShowMenu,
-  meals,
-  rerender,
-}: GeneratedMenuProps) {
+export default function GeneratedMenu({ menu }: GeneratedMenuProps) {
   const { labels } = useContext(CanteenContext)
-  const [menu, setMenu] = useState<Menu>()
   const theme = useTheme()
   const { t } = useTranslation('common')
-
-  const getDishSuggestions = (dishTypes: string[]): Dishes[] =>
-    meals.filter((meal) => dishTypes.includes(meal.dish_type))
-
-  const getRandomDish = (maxNumber: number, dishes: Dishes[]) => {
-    const min = 0
-    const max = Math.floor(maxNumber)
-    if (max === 0) return null
-    const randomIndex = Math.floor(Math.random() * (max - min) + min) // The maximum is inclusive and the minimum is inclusive
-    return dishes[randomIndex]
-  }
-
-  const generateMenu = () => {
-    setFilteredValue('Disable')
-    setShowMenu(true)
-    const firstDishSuggestions = getDishSuggestions(['Studitopf', 'Beilagen'])
-    const secondDishSuggestions = getDishSuggestions([
-      'Grill',
-      'Vegetarisch',
-      'Fleisch',
-      'Wok',
-      'Pasta',
-      'Pizza',
-    ])
-    const thirdDishSuggestion = getDishSuggestions(['Süßspeise'])
-    const newMenu: Menu = {
-      firstDish: getRandomDish(firstDishSuggestions.length, firstDishSuggestions),
-      secondDish: getRandomDish(secondDishSuggestions.length, secondDishSuggestions),
-      thirdDish: getRandomDish(thirdDishSuggestion.length, thirdDishSuggestion),
-    }
-    setMenu(newMenu)
-  }
-
-  useEffect(() => {
-    generateMenu()
-  }, [rerender])
 
   if (menu && (menu.firstDish || menu.secondDish || menu.thirdDish)) {
     return (
