@@ -6,9 +6,19 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'deploy-gh-pages' || format('build-and-deploy-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Required by JamesIves/github-pages-deploy-action to push to gh-pages on main.
+    permissions:
+      contents: write
 
     steps:
       # https://github.com/actions/checkout
